@@ -4186,6 +4186,53 @@
        from printed room sizes, dimension lines and the overall size, and every gap in the walls is
        read as a door, window or opening. If it finds no scale or no room, nothing changes here and
        the box snapping below runs as before. */
+    // Fixtures found on the drawing (G pixels) kept on the room each stands in (percent of the image)
+    function attachFixtures(rooms, G, found) {
+      found.forEach(function (f) {
+        var poly = f.poly.map(function (q) { return { x: q[0] / G.w * 100, y: q[1] / G.h * 100 }; });
+        var c = poly.reduce(function (m, q) { return { x: m.x + q.x / poly.length, y: m.y + q.y / poly.length }; }, { x: 0, y: 0 });
+        var r = rooms.filter(function (rr) { return PLAN.pointInPoly(c, rr.shape || [{ x: rr.bbox.x, y: rr.bbox.y }, { x: rr.bbox.x + rr.bbox.w, y: rr.bbox.y }, { x: rr.bbox.x + rr.bbox.w, y: rr.bbox.y + rr.bbox.h }, { x: rr.bbox.x, y: rr.bbox.y + rr.bbox.h }]); })[0];
+        var P = function (q) { return { x: q[0] / G.w * 100, y: q[1] / G.h * 100 }; };
+        if (r) (r.fixtures = r.fixtures || []).push({ kind: f.kind, wall: f.wall || null, rough: !!f.rough, poly: poly,
+          face: f.face ? f.face.map(P) : null, n: f.n || null, breast: !!f.breast, front: f.front || null, against: f.against || null });
+      });
+    }
+    /* Counters and bath fixtures for a plan that doesn't have them yet (Nov 28): a plan saved before
+       Phase D, or one the model listed none for. Asked once per plan, when a kitchen or bath's layouts
+       open: the model points (FIX_PROMPT), the drawing pins them down on the walls read again from
+       the image. Rooms keep fixAsked so a saved plan doesn't ask again. done(true) when any were found. */
+    var FIX_PROMPT = [
+      'You are reading a residential floor plan image. List the kitchen and bathroom fixtures and fireplaces drawn on it.',
+      '',
+      'Return ONLY a JSON object. No prose, no markdown, no code fences. Use exactly this shape:',
+      '{"fixtures":[{"kind":"counter","x":30,"y":8,"w":25,"h":4}]}',
+      '',
+      '- kind is "counter" for a run of kitchen counters against a wall (one entry per straight run, appliances in it included), "island" for a free-standing kitchen island, "peninsula" for a counter run that sticks out into the room, "fireplace" for a fireplace, "toilet", "tub" for a bathtub (a shower over a tub is a tub), "shower" for a stand-alone shower, or "vanity" for a bathroom sink cabinet or counter (one entry per counter, a double vanity is one).',
+      '- x,y is its top-left corner and w,h its width and height, as percentages of the FULL image (0 to 100). Use {"fixtures":[]} if there are none.'
+    ].join('\n');
+    function readFixtures(done) {
+      if (typeof KITCHEN === 'undefined' || typeof WALLS === 'undefined' || !state.img || !state.scale || !state.sendB64) return done(false);
+      callVision(FIX_PROMPT).then(function (text) {
+        var hints = parseOpenings(text).fixtures, got = false;
+        if (hints.length) {
+          var G = WALLS.grayOf(state.img), wl = WALLS.wallsOf(G.g, G.w, G.h);
+          if (wl) {
+            var ppf = G.w / state.W / state.scale.ftPerPx, k = G.w / 100;
+            // marked windows, so a counter or toilet under one still stands against the wall
+            var wins = state.doors.filter(function (d) { return d.type === 'window'; }).map(function (d) {
+              var c = [d.x * k, d.y * G.h / 100], half = d.w / 12 * ppf / 2;
+              return { kind: 'window', a: [c[0] - d.ux * half, c[1] - d.uy * half], b: [c[0] + d.ux * half, c[1] + d.uy * half], n: [d.nx, d.ny], depth: 0.5 * ppf };
+            });
+            var found = KITCHEN.find(G, { ppf: ppf, wall: wl.wall, openings: wins }, hints);
+            // the new list replaces the old (it covers every kind, fireplaces and counters too)
+            if (found.length) { state.rooms.forEach(function (r) { r.fixtures = []; }); attachFixtures(state.rooms, G, found); got = true; }
+          }
+        }
+        state.rooms.forEach(function (r) { r.fixAsked = true; });
+        if (got) { state.dirty = true; if (typeof updateSaveBtn === 'function') updateSaveBtn(); }
+        done(got);
+      }, function () { done(false); });
+    }
     function wallsFirst(rooms, hints) {
       if (typeof WALLS === 'undefined' || !state.img || !rooms.length) return;
       var G = WALLS.grayOf(state.img);
@@ -4222,16 +4269,7 @@
       state.wallsRead = { w: G.w, h: G.h, ppf: res.ppf, openings: res.openings };
       // kitchen counters and islands, pinned down on the drawing: kept on the room they stand in, in
       // percent of the image like room shapes (r.fixtures: { kind, wall, rough, poly })
-      if (typeof KITCHEN !== 'undefined' && hints && hints.fixtures && hints.fixtures.length) {
-        KITCHEN.find(G, res, hints.fixtures).forEach(function (f) {
-          var poly = f.poly.map(function (q) { return { x: q[0] / G.w * 100, y: q[1] / G.h * 100 }; });
-          var c = poly.reduce(function (m, q) { return { x: m.x + q.x / poly.length, y: m.y + q.y / poly.length }; }, { x: 0, y: 0 });
-          var r = rooms.filter(function (rr) { return PLAN.pointInPoly(c, rr.shape || [{ x: rr.bbox.x, y: rr.bbox.y }, { x: rr.bbox.x + rr.bbox.w, y: rr.bbox.y }, { x: rr.bbox.x + rr.bbox.w, y: rr.bbox.y + rr.bbox.h }, { x: rr.bbox.x, y: rr.bbox.y + rr.bbox.h }]); })[0];
-          var P = function (q) { return { x: q[0] / G.w * 100, y: q[1] / G.h * 100 }; };
-          if (r) (r.fixtures = r.fixtures || []).push({ kind: f.kind, wall: f.wall || null, rough: !!f.rough, poly: poly,
-            face: f.face ? f.face.map(P) : null, n: f.n || null, breast: !!f.breast, front: f.front || null, against: f.against || null });
-        });
-      }
+      if (typeof KITCHEN !== 'undefined' && hints && hints.fixtures && hints.fixtures.length) attachFixtures(rooms, G, KITCHEN.find(G, res, hints.fixtures));
       useWallsMap(res.wall, G.w, G.h, res.kmax);
       state.shapesDone = true;   // the outlines are already the walls'
     }
@@ -6936,9 +6974,18 @@
       var r = state.rooms[state.selected];
       if (!layoutKind(r)) return;
       deselect();
-      var id = r.id, run = (LAY.run = (LAY.run || 0) + 1);
+      var id = r.id, run = (LAY.run = (LAY.run || 0) + 1), kind = layoutKind(r);
       state.layout = { room: id, busy: true, list: null, why: null, pick: -1 };
       renderLayouts(); showPane();
+      var needs = { kitchen: /counter|island/, kitchendining: /counter|island/, bath: /toilet|tub|shower|vanity/ }[kind];
+      if (needs && !r.fixAsked && !(r.fixtures || []).some(function (f) { return needs.test(f.kind); })) {
+        state.layout.reading = true; renderLayouts();
+        return readFixtures(function () {
+          if (!state.layout || state.layout.room !== id || LAY.run !== run) return;
+          var rr = state.rooms.filter(function (q) { return q.id === id; })[0];
+          if (rr) { rr.fixAsked = true; startLayouts(); }
+        });
+      }
       setTimeout(function () {
         if (!state.layout || state.layout.room !== id || LAY.run !== run) return;
         layoutsFor(r, function (res) {
@@ -7012,7 +7059,8 @@
       if (!el || !r) return;
       var html = '<button class="link-btn detail-back" data-lyback="1">' + backToRoom(r) + '</button>' +
         '<p class="lay-title">Layouts for ' + esc(r.name) + '</p>';
-      if (L.busy && !(L.list && L.list.length)) html += '<p class="pane-sub">Trying the ' + ({ living: 'seating', dining: 'table', kitchendining: 'table', office: 'desk', entry: 'console table and bench', kitchen: 'stools and runner', bath: 'mats' }[layoutKind(r)] || 'bed') + ' on each wall and checking the walkways from the doors...</p>';
+      if (L.reading) html += '<p class="pane-sub">Finding the ' + (layoutKind(r) === 'bath' ? 'tub, toilet and vanity' : 'counters') + ' on your plan. This can take up to a minute...</p>';
+      else if (L.busy && !(L.list && L.list.length)) html += '<p class="pane-sub">Trying the ' + ({ living: 'seating', dining: 'table', kitchendining: 'table', office: 'desk', entry: 'console table and bench', kitchen: 'stools and runner', bath: 'mats' }[layoutKind(r)] || 'bed') + ' on each wall and checking the walkways from the doors...</p>';
       else if (!L.list.length) html += '<p class="pane-sub">' + esc(L.why || 'No layout fits this room yet.') + '</p>';
       else {
         html += '<p class="pane-sub">' + (L.intro ? esc(L.intro) + ' ' : '') + 'Tap one to see it on the plan.</p><div class="lay-list">' +

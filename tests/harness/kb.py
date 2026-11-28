@@ -19,7 +19,7 @@ def router(plan):
         u = r.request.url
         if 'onrender.com/api/vision' in u:
             body = json.loads(r.request.post_data or '{}')
-            return r.fulfill(status=200, content_type='application/json', body=json.dumps({'content': [{'text': oj if 'door, doorway opening' in body.get('prompt', '') else rj}]}))
+            return r.fulfill(status=200, content_type='application/json', body=json.dumps({'content': [{'text': oj if ('door, doorway opening' in body.get('prompt', '') or 'bathroom fixtures' in body.get('prompt', '')) else rj}]}))
         if u.startswith('http://localhost') or u.startswith('data:') or u.startswith('blob:'): return r.continue_()
         return r.abort()
     return route
@@ -109,6 +109,16 @@ with sync_playwright() as pw:
     ok('Rugs tab in a bath lists mats and runners', rt['cards'] == ['20x30', '21x34', '2x5', '2x6'], rt['cards'])
     ok('a mat tapped in a bath lands in front of the tub', abs(rt['at'][1] - (rt['tub']['y'] + rt['tub']['h'] + 21 / 24)) < 0.3 and rt['tub']['x'] < rt['at'][0] < rt['tub']['x'] + rt['tub']['w'], rt)
     ok('Rugs tab in a living room unchanged', rt['living'] == ['5x8', '6x9', '8x10', '9x12', '10x14', '6r', '8r'], rt['living'])
+
+    # A plan with no fixtures (saved before Phase D, or the model listed none): opening a kitchen's or
+    # bath's layouts asks the model for them once, then suggests
+    page.evaluate("() => { state.rooms.forEach(r => { delete r.fixtures; delete r.fixAsked; }); }")
+    again = page.evaluate(CARDS, 'Primary Bath')
+    ok('no fixtures yet: the bath asks for them, then suggests', again['cards'] and len(again['fixtures']) == 3, (again.get('why'), again['fixtures']))
+    ok('...and the other rooms got theirs from the same answer', page.evaluate("() => state.rooms.find(x => x.name === 'Kitchen').fixtures.length === 2 && state.rooms.every(r => r.fixAsked)"))
+    page.evaluate("() => { state.rooms.forEach(r => { r.fixtures = []; r.fixAsked = true; }); }")
+    gone = page.evaluate(CARDS, 'Bath')
+    ok('asked once: a plan already asked doesn\'t ask again', gone['why'] and not gone['cards'], gone.get('why'))
 
     # Kitchen/dining (kd/): the table cards gain stools and a runner where they fit
     page.route('**/*', router('kd'))
