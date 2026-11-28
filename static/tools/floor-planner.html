@@ -6215,7 +6215,7 @@
       // A spare room (Lauren, Nov 28: the Floor 2 sitting room): a small sitting area at one end, a
       // loveseat against a long wall with a media console across from it where one fits, and a desk in
       // the corner at the other end. No rug.
-      var mc = FURNITURE.get('media'), dk = FURNITURE.get('desk'), spare = [];
+      var mc = FURNITURE.get('media'), dk = FURNITURE.get('desk'), bk = FURNITURE.get('bookcase'), spare = [];
       sts.forEach(function (st) {
         if (st.angled || !LAYOUT.fits(st, (st.t0 + st.t1) / 2, ls.w)) return;
         [st.t0 + ls.w / 24 + 0.25, st.t1 - ls.w / 24 - 0.25].forEach(function (t) {
@@ -6228,23 +6228,37 @@
             var tM = (sc.x - M.a.x) * M.u.x + (sc.y - M.a.y) * M.u.y;
             if (LAYOUT.fits(M, tM, mc.w)) tvs.unshift(LAYOUT.against(mc, M, tM));
           });
-          // the desk in a corner as far from the seat as the room allows, on any straight wall
-          var desks = [];
+          // the far end: a desk, or a bookcase, in a corner as far from the seat as the room allows
+          var ends = [];
           sts.forEach(function (D) {
             if (D.angled) return;
-            [D.t0 + dk.w / 24 + 0.05, D.t1 - dk.w / 24 - 0.05].forEach(function (td) {
-              if (!LAYOUT.fits(D, td, dk.w)) return;
-              var dd = LAYOUT.desk(D, td), far = Math.hypot(dd[0].cx - seat.cx, dd[0].cy - seat.cy);
-              if (far >= 6) desks.push({ pcs: dd, far: far });
+            [['desk', dk], ['bookcase', bk]].forEach(function (kv) {
+              [D.t0 + kv[1].w / 24 + 0.05, D.t1 - kv[1].w / 24 - 0.05].forEach(function (td) {
+                if (!LAYOUT.fits(D, td, kv[1].w)) return;
+                var pcs = kv[0] === 'desk' ? LAYOUT.desk(D, td) : [LAYOUT.against(bk, D, td)], far = Math.hypot(pcs[0].cx - seat.cx, pcs[0].cy - seat.cy);
+                if (far >= 6) ends.push({ kind: kv[0], pcs: pcs, far: far });
+              });
             });
           });
-          desks.sort(function (a, b) { return b.far - a.far; });
-          tvs.forEach(function (tv) {
-            desks.slice(0, 3).forEach(function (d) {
-              var places = [seat].concat(tv ? [tv] : []).concat(d.pcs), pcs = layPieces(places), q = layoutQuick(r, pcs);
-              if (q.close) return;
-              spare.push({ kind: 'spare', st: st, t: t, places: places, pcs: pcs, seat: seat, coffee: null, media: tv, qTight: q.tight,
-                           score: q.tight * 3 + (tv ? 0 : 2) - d.far * 0.2 });
+          ends.sort(function (a, b) { return b.far - a.far; });
+          // with the seat: a media console across, or a round ottoman in front (not both: the ottoman
+          // would sit in the way of the screen), and a side table at its open end
+          var otc = at(st, t, G + ls.d / 12 + 16 / 12 + ot.d / 24), otP = { spec: ot, cx: otc.x, cy: otc.y, rot: seat.rot };
+          var sideAt = [-1, 1].map(function (sg) { return LAYOUT.against(sd, st, t + sg * (ls.w / 24 + 2 / 12 + sd.w / 24)); }).filter(function (p) { return LAYOUT.fits(st, p.t, sd.w); });
+          // the ottoman only with 30" of floor past it (in a narrow room it ends up against the far wall)
+          var pastOt = GEO.rayPoly(otc, st.n.x, st.n.y, r.ftShape), otOK = pastOt != null && pastOt - ot.d / 24 >= 2.5;
+          var fronts = tvs.filter(Boolean).map(function (tv) { return { tv: tv, pcs: [tv] }; }).concat(otOK ? [{ ot: true, pcs: [otP] }] : []).concat([{ pcs: [] }]);
+          fronts.forEach(function (fr) {
+            [null].concat(sideAt).forEach(function (side) {
+              ['desk', 'bookcase'].forEach(function (ek) {
+                ends.filter(function (e) { return e.kind === ek; }).slice(0, 3).forEach(function (e) {
+                  var places = [seat].concat(fr.pcs).concat(side ? [side] : []).concat(e.pcs), pcs = layPieces(places), q = layoutQuick(r, pcs);
+                  if (q.close) return;
+                  var sig = (fr.tv ? 'tv' : fr.ot ? 'ot' : 'none') + '-' + ek;
+                  spare.push({ kind: 'spare', sig: sig, st: st, t: t, places: places, pcs: pcs, seat: seat, coffee: fr.ot ? otP : null, media: fr.tv || null, side: !!side, end: ek, qTight: q.tight,
+                               score: q.tight * 3 - e.far * 0.2 - (side ? 0.5 : 0) });
+                });
+              });
             });
           });
         });
@@ -6252,16 +6266,100 @@
       spare.sort(function (a, b) { return a.score - b.score; });
       cands.sort(function (a, b) { return a.score - b.score; });
       var out = [];
-      run.best(spare, 6, function (c0) {
-        if (c0) out.push(c0);
-        run.best(cands, 6, function (c) {
-          if (c) out.push(c);
-          var rest = cands.filter(function (o) { return !c || o.kind !== c.kind; });
-          if (!c || out.length >= 3) return fin();
-          run.best(rest, 4, function (c2) { if (c2) out.push(c2); fin(); });
+      // up to three cards, each a different arrangement: TV and a desk, TV and a bookcase (a reading
+      // and TV room), an ottoman and a desk, then the rest. The bare smaller groups only when none fit.
+      var sigs = ['tv-desk', 'tv-bookcase', 'ot-desk', 'ot-bookcase', 'none-desk', 'none-bookcase'], si = 0;
+      (function nextSig() {
+        if (si >= sigs.length || out.length >= 3 || (out.length >= 2 && /^none/.test(sigs[si]))) {
+          if (out.length) return fin();
+          return run.best(cands, 6, function (c) {
+            if (c) out.push(c);
+            var rest = cands.filter(function (o) { return !c || o.kind !== c.kind; });
+            if (!c) return fin();
+            run.best(rest, 4, function (c2) { if (c2) out.push(c2); fin(); });
+          });
+        }
+        var sig = sigs[si++];
+        run.best(spare.filter(function (c) { return c.sig === sig; }), 6, function (c) { if (c) out.push(c); nextSig(); });
+      })();
+      function farCorner(seat, spec, mk) {
+        var got = [];
+        sts.forEach(function (D) {
+          if (D.angled) return;
+          [D.t0 + spec.w / 24 + 0.05, D.t1 - spec.w / 24 - 0.05].forEach(function (td) {
+            if (!LAYOUT.fits(D, td, spec.w)) return;
+            var pcs = mk(D, td), far = Math.hypot(pcs[0].cx - seat.cx, pcs[0].cy - seat.cy);
+            if (far >= 5) got.push({ pcs: pcs, far: far });
+          });
         });
-      });
+        return got.sort(function (a, b) { return b.far - a.far; });
+      }
+      // the whole plan's walkways too (the quick check only looks inside the room)
+      function fullOK(places, maxTight) {
+        var t = { places: places, pcs: layPieces(places) }, ok = run.full(t) && t.full.tight <= maxTight;
+        return ok;
+      }
+      function fillSmall(c) {
+        if (!c.seat || c.kind === 'spare') return c;
+        var tight0 = c.full ? c.full.tight : 0;
+        var base = layoutQuick(r, layPieces(c.places)), places = c.places.slice(), added = [];
+        function tryAdd(list, slack) {
+          return list.some(function (pcs) {
+            var q = layoutQuick(r, layPieces(places.concat(pcs)));
+            if (q.close || q.tight > base.tight + (slack || 0) || !fullOK(places.concat(pcs), tight0 + (slack || 0))) return false;
+            places = places.concat(pcs); return true;
+          });
+        }
+        // the media console across, centered on the seat
+        var sc = { x: c.seat.cx, y: c.seat.cy }, tvs = [];
+        sts.forEach(function (M) {
+          if (M.angled || M.n.x * c.st.n.x + M.n.y * c.st.n.y > -0.99) return;
+          var tM = (sc.x - M.a.x) * M.u.x + (sc.y - M.a.y) * M.u.y;
+          if (LAYOUT.fits(M, tM, mc.w)) tvs.push([LAYOUT.against(mc, M, tM)]);
+        });
+        if (tvs.length && !c.coffee) {
+          // a narrow room's walkway past the console can be tight (one tight spot allowed for it)
+          if (tryAdd(tvs, 1)) added.push('media');
+          else {   // without the side table
+            var noSide = places.filter(function (p) { return p.spec.role !== 'side'; });
+            var q2 = layoutQuick(r, layPieces(noSide.concat(tvs[0])));
+            if (!q2.close && q2.tight <= base.tight + 1 && fullOK(noSide.concat(tvs[0]), tight0 + 1)) { places = noSide.concat(tvs[0]); added.push('media'); }
+          }
+          base = layoutQuick(r, layPieces(places));
+        }
+        if (!c.coffee && c.kind === 'plain' && added.indexOf('media') < 0) {
+          // no console centered across from the seat where it stands: slide the loveseat along its wall
+          // (up to 3') to where one fits across from it, without the side table
+          var dts = [0];
+          for (var dd = 0.5; dd <= 3.01; dd += 0.5) dts.push(dd, -dd);
+          dts.some(function (dt) {
+            var t2 = c.t + dt;
+            if (!LAYOUT.fits(c.st, t2, ls.w)) return false;
+            var s2 = LAYOUT.against(ls, c.st, t2), m2 = null;
+            sts.forEach(function (M) {
+              if (m2 || M.angled || M.n.x * c.st.n.x + M.n.y * c.st.n.y > -0.99) return;
+              var tM = (s2.cx - M.a.x) * M.u.x + (s2.cy - M.a.y) * M.u.y;
+              if (LAYOUT.fits(M, tM, mc.w)) m2 = LAYOUT.against(mc, M, tM);
+            });
+            if (!m2) return false;
+            var q3 = layoutQuick(r, layPieces([s2, m2]));
+            if (q3.close || q3.tight > base.tight + 1 || !fullOK([s2, m2], tight0 + 1)) return false;
+            places = [s2, m2]; c = Object.assign({}, c, { seat: s2, t: t2 }); added.push('media'); base = q3;
+            return true;
+          });
+        }
+        // a desk (the ottoman card) or a bookcase in the far corner; a bookcase when the desk won't go
+        (c.coffee ? ['desk', 'bookcase'] : ['bookcase']).some(function (want) {
+          var corner = farCorner(c.seat, want === 'desk' ? dk : bk, want === 'desk' ? function (D, td) { return LAYOUT.desk(D, td); } : function (D, td) { return [LAYOUT.against(bk, D, td)]; });
+          if (!tryAdd(corner.slice(0, 6).map(function (x) { return x.pcs; }))) return false;
+          added.push(want); return true;
+        });
+        var o = {}; for (var k in c) o[k] = c[k];
+        o.places = places; o.pcs = layPieces(places); o.added = added; o.option = null;
+        return o;
+      }
       function fin() {
+        out = out.map(fillSmall);
         if (out.length) return done({ intro: 'This room is narrow, so these are smaller layouts that still leave a way through.',
           list: out.map(function (c) { return c.option || (c.option = smallOption(r, c)); }), tried: run.tried });
         // nothing fits as seating: offer it as an office
@@ -6273,13 +6371,22 @@
       }
     }
     function smallOption(r, c) {
-      if (c.kind === 'spare') return { label: 'A desk and a small sitting area',
-        note: 'With a loveseat' + (c.media ? ' facing a media console' : '') + ' at one end and a desk in the corner at the other. No rug: it works as a spare room.', places: c.places, rug: null };
-      var rug = c.coffee ? LAYOUT.seatRug(r.ftShape, c, []) : null;
-      var label = c.kind === 'ottoman' ? 'Loveseat and a round ottoman' : c.kind === 'pair' ? 'Two armchairs and a side table' : 'Loveseat and a side table';
-      var parts = [];
+      if (c.kind === 'spare') {
+        var what = c.media ? 'facing a media console' : c.coffee ? 'and a round ottoman' : '';
+        return { label: (c.end === 'desk' ? 'A desk and a small sitting area' : 'A sitting area and a bookcase') + (c.media ? ' with a TV' : ''),
+          note: 'With a loveseat ' + (what ? what + ' ' : '') + (c.side ? 'and a side table ' : '') + 'at one end and a ' + c.end + ' in the corner at the other. No rug: it works as a spare room.', places: c.places, rug: null };
+      }
+      var ad = c.added || [], rug = c.coffee && !ad.length ? LAYOUT.seatRug(r.ftShape, c, []) : null;
       var sides = c.places.filter(function (p) { return p.spec.id === 'side'; }).length;
+      var label = c.kind === 'ottoman' ? 'Loveseat and a round ottoman' : c.kind === 'pair' ? 'Two armchairs and a side table' : sides ? 'Loveseat and a side table' : 'Loveseat';
+      if (ad.indexOf('media') > -1) label = label.replace(/^Loveseat/, 'Loveseat facing the TV');
+      if (ad.indexOf('desk') > -1) label += ', a desk in the corner';
+      if (ad.indexOf('bookcase') > -1) label += ', a bookcase in the corner';
+      var parts = [];
       if (sides) parts.push(sides === 2 ? 'side tables' : 'a side table');
+      if (ad.indexOf('media') > -1) parts.push('a media console across from the loveseat');
+      if (ad.indexOf('desk') > -1) parts.push('a desk in the far corner');
+      if (ad.indexOf('bookcase') > -1) parts.push('a bookcase in the far corner');
       if (rug) parts.push((/^(8|11|18)'/.test(RUG.get(rug.size).label) ? 'an ' : 'a ') + RUG.get(rug.size).label + ' rug');
       var notes = [];
       if (parts.length) notes.push('With ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + '.');

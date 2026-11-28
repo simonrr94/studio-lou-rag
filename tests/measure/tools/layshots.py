@@ -75,8 +75,10 @@ def shoot(page, plan, rooms, log):
             page.screenshot(path=p, clip=page.evaluate(CROP, rm))
             sheet([panel(p, 'No layouts offered', 'Suggest a layout is not offered for this room type.')], '%s, %s' % (plan, rm), os.path.join(OUT, slug + '.png'))
             log.write('%-9s %-16s not offered\n' % (plan, rm)); continue
-        page.evaluate("(i) => { select(i, false); showPane(); startLayouts(); }", i)
-        page.wait_for_function("() => state.layout && !state.layout.busy", timeout=120000)
+        page.evaluate("(i) => { window.__dbg = []; select(i, false); showPane(); startLayouts(); }", i)
+        try: page.wait_for_function("() => state.layout && !state.layout.busy", timeout=120000)
+        except Exception: print("ERRS", errs); raise
+        if os.environ.get("DBG"): print("DBG", rm, json.dumps(page.evaluate("() => window.__dbg"))[:3000])
         dt = time.time() - t0
         cards = page.evaluate("() => state.layout.list.map(o => [o.label, o.note])")
         why = page.evaluate("() => state.layout.why")
