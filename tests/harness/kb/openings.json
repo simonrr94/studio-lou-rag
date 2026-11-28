@@ -1,0 +1,188 @@
+{
+ "openings": [
+  {
+   "kind": "opening",
+   "type": null,
+   "x": 46.34,
+   "y": 41.94,
+   "width_in": null,
+   "rooms": [
+    "Hall",
+    "Kitchen"
+   ]
+  },
+  {
+   "kind": "opening",
+   "type": null,
+   "x": 26.83,
+   "y": 51.61,
+   "width_in": null,
+   "rooms": [
+    "Kitchen",
+    "Living Room"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 7.32,
+   "y": 69.35,
+   "width_in": 36,
+   "rooms": [
+    "Living Room",
+    "outside"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 51.63,
+   "y": 32.26,
+   "width_in": 28,
+   "rooms": [
+    "Bath",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 68.29,
+   "y": 43.15,
+   "width_in": 33,
+   "rooms": [
+    "Primary Bedroom",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 78.66,
+   "y": 35.48,
+   "width_in": 30,
+   "rooms": [
+    "Primary Bath",
+    "Primary Bedroom"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 23.17,
+   "y": 9.68,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 53.66,
+   "y": 9.68,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 92.68,
+   "y": 62.9,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 24.39,
+   "y": 90.32,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 7.32,
+   "y": 30.65,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  }
+ ],
+ "overall": {
+  "width_ft": 35,
+  "length_ft": 25
+ },
+ "dims": [],
+ "fixtures": [
+  {
+   "kind": "counter",
+   "x": 12.2,
+   "y": 10.48,
+   "w": 29.27,
+   "h": 6.72
+  },
+  {
+   "kind": "island",
+   "x": 19.51,
+   "y": 29.03,
+   "w": 14.63,
+   "h": 9.68
+  },
+  {
+   "kind": "tub",
+   "x": 46.95,
+   "y": 10.48,
+   "w": 12.2,
+   "h": 8.06
+  },
+  {
+   "kind": "toilet",
+   "x": 61.99,
+   "y": 11.61,
+   "w": 5.69,
+   "h": 5.11
+  },
+  {
+   "kind": "vanity",
+   "x": 63.41,
+   "y": 21.94,
+   "w": 4.27,
+   "h": 9.68
+  },
+  {
+   "kind": "vanity",
+   "x": 74.39,
+   "y": 10.48,
+   "w": 12.2,
+   "h": 5.91
+  },
+  {
+   "kind": "toilet",
+   "x": 68.9,
+   "y": 23.87,
+   "w": 5.69,
+   "h": 5.11
+  },
+  {
+   "kind": "shower",
+   "x": 84.15,
+   "y": 25.0,
+   "w": 7.93,
+   "h": 9.68
+  }
+ ]
+}

@@ -1,0 +1,173 @@
+{
+ "openings": [
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 4.55,
+   "y": 23.44,
+   "width_in": 36,
+   "rooms": [
+    "Living Room",
+    "outside"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 27.84,
+   "y": 53.12,
+   "width_in": 30,
+   "rooms": [
+    "Bedroom",
+    "Living Room"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 50.57,
+   "y": 53.12,
+   "width_in": 30,
+   "rooms": [
+    "Bath",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 68.75,
+   "y": 53.12,
+   "width_in": 30,
+   "rooms": [
+    "Office",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 86.93,
+   "y": 53.12,
+   "width_in": 30,
+   "rooms": [
+    "Flex Room",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 34.09,
+   "y": 82.03,
+   "width_in": 30,
+   "rooms": [
+    "Closet",
+    "Bedroom"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 59.09,
+   "y": 85.16,
+   "width_in": 30,
+   "rooms": [
+    "Laundry",
+    "Office"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 19.32,
+   "y": 6.25,
+   "width_in": 60,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 53.41,
+   "y": 6.25,
+   "width_in": 60,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 80.68,
+   "y": 6.25,
+   "width_in": 60,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 95.45,
+   "y": 21.88,
+   "width_in": 48,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 4.55,
+   "y": 73.44,
+   "width_in": 60,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 18.18,
+   "y": 93.75,
+   "width_in": 48,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 69.32,
+   "y": 93.75,
+   "width_in": 60,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 95.45,
+   "y": 71.88,
+   "width_in": 48,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  }
+ ],
+ "overall": {
+  "width_ft": 40.5,
+  "length_ft": 28.5
+ }
+}

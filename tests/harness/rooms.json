@@ -1,0 +1,145 @@
+{
+ "unit": "ft",
+ "rooms": [
+  {
+   "name": "Living Room",
+   "label": "Living Room",
+   "width_ft": 15.5,
+   "length_ft": 14.5,
+   "area_sqft": 225,
+   "source": "labeled",
+   "bbox": {
+    "x": 5.11,
+    "y": 7.03,
+    "w": 35.23,
+    "h": 45.31
+   }
+  },
+  {
+   "name": "Dining Room",
+   "label": "Dining Room",
+   "width_ft": 10.5,
+   "length_ft": 10.5,
+   "area_sqft": 110,
+   "source": "labeled",
+   "bbox": {
+    "x": 41.48,
+    "y": 7.03,
+    "w": 23.86,
+    "h": 32.81
+   }
+  },
+  {
+   "name": "Kitchen",
+   "label": "Kitchen",
+   "width_ft": 12.5,
+   "length_ft": 10.5,
+   "area_sqft": 131,
+   "source": "labeled",
+   "bbox": {
+    "x": 66.48,
+    "y": 7.03,
+    "w": 28.41,
+    "h": 32.81
+   }
+  },
+  {
+   "name": "Hall",
+   "label": "Hall",
+   "width_ft": 23.5,
+   "length_ft": 3.5,
+   "area_sqft": 82,
+   "source": "labeled",
+   "bbox": {
+    "x": 41.48,
+    "y": 41.41,
+    "w": 53.41,
+    "h": 10.93
+   }
+  },
+  {
+   "name": "Bedroom",
+   "label": "Bedroom",
+   "width_ft": 12.5,
+   "length_ft": 12.5,
+   "area_sqft": 156,
+   "source": "labeled",
+   "bbox": {
+    "x": 5.11,
+    "y": 53.91,
+    "w": 28.41,
+    "h": 39.06
+   }
+  },
+  {
+   "name": "Bath",
+   "label": "Bath",
+   "width_ft": 10.5,
+   "length_ft": 5.5,
+   "area_sqft": 58,
+   "source": "labeled",
+   "bbox": {
+    "x": 34.66,
+    "y": 53.91,
+    "w": 23.86,
+    "h": 17.18
+   }
+  },
+  {
+   "name": "Closet",
+   "label": "Closet",
+   "width_ft": 4.5,
+   "length_ft": 6.5,
+   "area_sqft": 29,
+   "source": "labeled",
+   "bbox": {
+    "x": 34.66,
+    "y": 72.66,
+    "w": 10.23,
+    "h": 20.31
+   }
+  },
+  {
+   "name": "Laundry",
+   "label": "Laundry",
+   "width_ft": 5.5,
+   "length_ft": 6.5,
+   "area_sqft": 36,
+   "source": "labeled",
+   "bbox": {
+    "x": 46.02,
+    "y": 72.66,
+    "w": 12.5,
+    "h": 20.31
+   }
+  },
+  {
+   "name": "Office",
+   "label": "Office",
+   "width_ft": 8.5,
+   "length_ft": 12.5,
+   "area_sqft": 106,
+   "source": "labeled",
+   "bbox": {
+    "x": 59.66,
+    "y": 53.91,
+    "w": 19.32,
+    "h": 39.06
+   }
+  },
+  {
+   "name": "Flex Room",
+   "label": "Flex Room",
+   "width_ft": 6.5,
+   "length_ft": 12.5,
+   "area_sqft": 81,
+   "source": "labeled",
+   "bbox": {
+    "x": 80.11,
+    "y": 53.91,
+    "w": 14.78,
+    "h": 39.06
+   }
+  }
+ ]
+}

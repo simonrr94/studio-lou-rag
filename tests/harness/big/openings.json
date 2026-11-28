@@ -1,0 +1,120 @@
+{
+ "openings": [
+  {
+   "kind": "opening",
+   "type": null,
+   "x": 64.29,
+   "y": 22.22,
+   "width_in": null,
+   "rooms": [
+    "Living Room",
+    "Dining Room"
+   ]
+  },
+  {
+   "kind": "opening",
+   "type": null,
+   "x": 78.57,
+   "y": 41.67,
+   "width_in": null,
+   "rooms": [
+    "Dining Room",
+    "Kitchen"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 7.14,
+   "y": 48.61,
+   "width_in": 36,
+   "rooms": [
+    "Living Room",
+    "outside"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 48.21,
+   "y": 58.33,
+   "width_in": 30,
+   "rooms": [
+    "Bath",
+    "Living Room"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 19.94,
+   "y": 58.33,
+   "width_in": 33,
+   "rooms": [
+    "Bedroom",
+    "Living Room"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 23.81,
+   "y": 8.33,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 47.62,
+   "y": 8.33,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 78.57,
+   "y": 8.33,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 7.14,
+   "y": 76.39,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 92.86,
+   "y": 54.17,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  }
+ ],
+ "overall": {
+  "width_ft": 36,
+  "length_ft": 30
+ },
+ "dims": [],
+ "fixtures": []
+}

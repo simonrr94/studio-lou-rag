@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from pinecone import Pinecone
 from openai import OpenAI
 import anthropic
-from flask import Flask, request, jsonify, render_template_string, send_from_directory
+from flask import Flask, request, jsonify, render_template_string, send_from_directory, redirect
 
 from flask_cors import CORS
 
@@ -658,13 +658,12 @@ def room_layout_helper():
 def renovation_budget_estimator():
     return send_from_directory(os.path.join(os.path.dirname(__file__), "static", "tools"), "renovation-budget-estimator.html")
 
-@app.route("/tools/floor-plan-parser")
-def floor_plan_parser():
-    return send_from_directory(os.path.join(os.path.dirname(__file__), "static", "tools"), "floor-plan-parser.html")
-
+# The Floor Planner moved to its own repo (simonrr94/studio-lou-floor-planner), hosted on Vercel.
+# Old links forward there; plans are still read through /api/vision below.
 @app.route("/tools/floor-planner")
+@app.route("/tools/floor-plan-parser")
 def floor_planner():
-    return send_from_directory(os.path.join(os.path.dirname(__file__), "static", "tools"), "floor-planner.html")
+    return redirect("https://studio-lou-floor-planner.vercel.app/", code=301)
 
 @app.route("/tools/shop-the-room")
 def shop_the_room():

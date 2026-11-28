@@ -1,0 +1,75 @@
+{
+ "unit": "ft",
+ "rooms": [
+  {
+   "name": "Living Room",
+   "label": "Living Room",
+   "width_ft": 24,
+   "length_ft": 17,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 7.14,
+    "y": 8.57,
+    "w": 57.14,
+    "h": 48.57
+   }
+  },
+  {
+   "name": "Dining Room",
+   "label": "Dining Room",
+   "width_ft": 12,
+   "length_ft": 12,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 64.29,
+    "y": 8.57,
+    "w": 28.57,
+    "h": 34.29
+   }
+  },
+  {
+   "name": "Kitchen",
+   "label": "Kitchen",
+   "width_ft": 12,
+   "length_ft": 10,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 64.29,
+    "y": 42.86,
+    "w": 28.57,
+    "h": 28.57
+   }
+  },
+  {
+   "name": "Bedroom",
+   "label": "Bedroom",
+   "width_ft": 14,
+   "length_ft": 12,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 7.14,
+    "y": 57.14,
+    "w": 33.33,
+    "h": 34.29
+   }
+  },
+  {
+   "name": "Bath",
+   "label": "Bath",
+   "width_ft": 10,
+   "length_ft": 7,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 40.48,
+    "y": 57.14,
+    "w": 23.81,
+    "h": 20.0
+   }
+  }
+ ]
+}

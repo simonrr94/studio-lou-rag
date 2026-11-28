@@ -1,0 +1,103 @@
+{
+ "unit": "ft",
+ "rooms": [
+  {
+   "name": "Living Room",
+   "label": "Living Room",
+   "width_ft": 18,
+   "length_ft": 16,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 6.82,
+    "y": 8.33,
+    "w": 40.91,
+    "h": 44.44
+   }
+  },
+  {
+   "name": "Foyer",
+   "label": "Foyer",
+   "width_ft": 8,
+   "length_ft": 8,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 47.73,
+    "y": 8.33,
+    "w": 18.18,
+    "h": 22.22
+   }
+  },
+  {
+   "name": "Guest Room",
+   "label": "Guest Room",
+   "width_ft": 12,
+   "length_ft": 11,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 65.91,
+    "y": 8.33,
+    "w": 27.27,
+    "h": 30.56
+   }
+  },
+  {
+   "name": "Hall",
+   "label": "Hall",
+   "width_ft": 8,
+   "length_ft": 8,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 47.73,
+    "y": 30.56,
+    "w": 18.18,
+    "h": 22.22
+   }
+  },
+  {
+   "name": "Primary Bedroom",
+   "label": "Primary Bedroom",
+   "width_ft": 18,
+   "length_ft": 14,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 25.0,
+    "y": 52.78,
+    "w": 40.91,
+    "h": 38.89
+   }
+  },
+  {
+   "name": "Bath",
+   "label": "Bath",
+   "width_ft": 12,
+   "length_ft": 8,
+   "area_sqft": null,
+   "source": "labeled",
+   "bbox": {
+    "x": 65.91,
+    "y": 38.89,
+    "w": 27.27,
+    "h": 22.22
+   }
+  },
+  {
+   "name": "Closet",
+   "label": "Closet",
+   "width_ft": null,
+   "length_ft": null,
+   "area_sqft": null,
+   "source": "estimated",
+   "bbox": {
+    "x": 65.91,
+    "y": 61.11,
+    "w": 18.18,
+    "h": 19.44
+   }
+  }
+ ]
+}

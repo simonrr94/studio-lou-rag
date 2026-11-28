@@ -1,0 +1,153 @@
+{
+ "openings": [
+  {
+   "kind": "opening",
+   "type": null,
+   "x": 47.73,
+   "y": 20.83,
+   "width_in": null,
+   "rooms": [
+    "Living Room",
+    "Foyer"
+   ]
+  },
+  {
+   "kind": "opening",
+   "type": null,
+   "x": 56.82,
+   "y": 30.56,
+   "width_in": null,
+   "rooms": [
+    "Foyer",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 55.68,
+   "y": 8.33,
+   "width_in": 36,
+   "rooms": [
+    "Foyer",
+    "outside"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 65.91,
+   "y": 26.39,
+   "width_in": 30,
+   "rooms": [
+    "Office",
+    "Foyer"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 57.67,
+   "y": 52.78,
+   "width_in": 33,
+   "rooms": [
+    "Primary Bedroom",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 65.91,
+   "y": 45.14,
+   "width_in": 30,
+   "rooms": [
+    "Bath",
+    "Hall"
+   ]
+  },
+  {
+   "kind": "door",
+   "type": "swing",
+   "x": 65.91,
+   "y": 70.14,
+   "width_in": 30,
+   "rooms": [
+    "Closet",
+    "Primary Bedroom"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 22.73,
+   "y": 8.33,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 6.82,
+   "y": 30.56,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 80.68,
+   "y": 8.33,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 93.18,
+   "y": 23.61,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 40.91,
+   "y": 91.67,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  },
+  {
+   "kind": "window",
+   "type": null,
+   "x": 25.0,
+   "y": 73.61,
+   "width_in": null,
+   "rooms": [
+    "",
+    "outside"
+   ]
+  }
+ ],
+ "overall": {
+  "width_ft": 38,
+  "length_ft": 30
+ },
+ "dims": [],
+ "fixtures": []
+}
