@@ -4096,7 +4096,7 @@ var LAYOUT = (function () {
   function bedRug(poly, bed, st, avoid, opts) {
     opts = opts || {};
     var list = BED_RUGS[bed.spec.id] || [], rot = Math.round(bed.rot + 90) % 180, ns = opts.ns != null ? opts.ns : FURNITURE.get('nightstand').d;
-    var tiers = [[9, 18], [6, 18], [12, 18], [9, 12], [6, 12]];
+    var tiers = [[9, 18], [6, 18], [12, 18], [9, 12], [6, 12], [-18], [-12]];
     // Slid sideways for a bed set into a corner: a side against the wall needs no rug past it, the
     // rug still under at least two thirds of the bed's width
     var hw = bed.spec.w / 24, mid = bed.spec.d / 24 + GAP;
@@ -4106,13 +4106,20 @@ var LAYOUT = (function () {
     for (var ti = 0; ti < tiers.length; ti++) for (var i = 0; i < list.length; i++) for (var si = 0; si < slides.length; si++) {
       var s = RUG.get(list[i]);
       if (!s) continue;
-      var across = Math.max(s.w, s.h), along = Math.min(s.w, s.h), start = (ns + tiers[ti][0]) / 12 + GAP, sv = slides[si];
+      var across = Math.max(s.w, s.h), along = Math.min(s.w, s.h), sv = slides[si], start;
+      // a smaller rug (a 5' x 8' under a queen in a small room, Lauren, Nov 28): slid toward the foot so it
+      // still shows 18" (then 12") past it and 12" past each side, under the lower half of the bed, never
+      // closer than 9" to the stands
+      if (tiers[ti][0] < 0) start = Math.max((ns + 9) / 12, (bed.spec.d + (opts.foot || 0) - tiers[ti][0]) / 12 - along) + GAP;
+      else start = (ns + tiers[ti][0]) / 12 + GAP;
+      var footPast = tiers[ti][0] < 0 ? -tiers[ti][0] : tiers[ti][1];
+      if (tiers[ti][0] < 0 && start > bed.spec.d / 24 + GAP + 1e-6) continue;   // under the lower half at least
       // past each side of the bed: 18", unless that side is against the wall
       var over = [-1, 1].map(function (sg) { return across / 2 + sg * sv - hw; });
-      if ([0, 1].some(function (k) { return !walled[k] && over[k] < 1.5 - 1e-6; })) continue;
+      if ([0, 1].some(function (k) { return !walled[k] && over[k] < (tiers[ti][0] < 0 ? 1 : 1.5) - 1e-6; })) continue;   // 12" for the smaller rug
       if (bed.spec.w / 12 - Math.max(0, -over[0]) - Math.max(0, -over[1]) < bed.spec.w / 12 * 2 / 3 - 1e-6) continue;
-      if (start + along < (bed.spec.d + (opts.foot || 0) + tiers[ti][1]) / 12 + GAP) continue;   // past the foot (or the bench)
-      if (start > bed.spec.d / 12 / 3 + GAP + 1e-6) continue;   // under the lower two thirds at least
+      if (start + along < (bed.spec.d + (opts.foot || 0) + footPast) / 12 + GAP - 1e-6) continue;   // past the foot (or the bench)
+      if (tiers[ti][0] >= 0 && start > bed.spec.d / 12 / 3 + GAP + 1e-6) continue;   // under the lower two thirds at least
       var off = start + along / 2, c = { x: st.a.x + st.u.x * (bed.t + sv) + st.n.x * off, y: st.a.y + st.u.y * (bed.t + sv) + st.n.y * off };
       // rot turns the rug so its long side (h) runs across the bed
       if (RUG.clearanceAt(poly, s, rot, c.x, c.y) < RUG.TIGHT - 1e-6) continue;
@@ -4375,9 +4382,9 @@ var LAYOUT = (function () {
     function seatRugAt(rot, maxBack) {
     // centered on the coffee table, or moved back toward the seat (along the middle of the group)
     // when that's what keeps it clear of the console
-    // and slid sideways along the seat (up to 2 ft) when the group isn't centered on the room
+    // Never slid sideways: the rug centers on the group and steps down a size instead (Lauren, Nov 25,
+    // again Nov 28: "the furniture isn't even centered on the rug")
     var side = GEO.turn({ x: 1, y: 0 }, cand.seat.rot), lats = [0];
-    for (var lt = 0.25; lt <= 2.01; lt += 0.25) lats.push(lt, -lt);
     for (var i = 0; i < ids.length; i++) for (var li = 0; li < lats.length; li++) for (var back = 0; back <= maxBack + 0.01; back += 0.25) {
       var s = RUG.get(ids[i]), c = add(add(c0, toSeat, back), side, lats[li]);
       if (RUG.clearanceAt(poly, s, rot, c.x, c.y) < RUG.TIGHT - 1e-6) continue;
@@ -5464,8 +5471,42 @@ var WALLS = (function () {
       if (ov.w) votes.push({ ppf: ob[0] / ov.w, w: 1, from: 'overall size' });
       if (ov.h) votes.push({ ppf: ob[1] / ov.h, w: 1, from: 'overall size' });
     }
+    // A scale that leaves a bedroom or living room under 6' across is a misread: a model that reads a
+    // window's dimension line as a room's size (the two-story's kitchen "6'5" x 5'9"", Lauren, Nov 28)
+    // gives one consistent vote at about twice the true scale. Habitable rooms are at least 7' across
+    // (IRC R304), so such a cluster is set aside and the vote taken again from the rest.
+    var habit = named.filter(function (x) { return x.p && x.r && /bed|living|family|great|dining|sitting|den|office|study/i.test(x.r.name || ''); });
+    function plausible(ppf) {
+      return !habit.some(function (x) { return Math.min(x.p.w, x.p.h) / ppf < 6; });
+    }
     var v = vote(votes);
+    while (v && !plausible(v.ppf)) {
+      var bad = v.ppf;
+      votes = votes.filter(function (x) { return Math.abs(x.ppf / bad - 1) > 0.04; });
+      v = vote(votes);
+    }
     if (v && (v.n >= 2 || votes.length === 1)) return { ppf: v.ppf, from: v.from, pinned: pinned, votes: votes };
+    // Sizes a model gave for rooms that print none are often the dimension lines drawn inside them:
+    // a window's or doorway's width (the two-story: 5'9", 6'5", 3'2"). Matched against the gaps in
+    // those rooms' walls, three or more from two rooms or more that agree give the scale.
+    var mv = [];
+    named.forEach(function (x) {
+      var p = x.p, r = x.r;
+      if (!p || !r || !(r.w_ft || r.l_ft)) return;
+      var vals = [r.w_ft, r.l_ft].filter(function (q, i, a) { return q && a.indexOf(q) === i; }), m = 2 * kmax;
+      brks.forEach(function (br) {
+        var cx = (br.a[0] + br.b[0]) / 2, cy = (br.a[1] + br.b[1]) / 2, L = hyp(br.b[0] - br.a[0], br.b[1] - br.a[1]);
+        if (cx < p.x0 - m || cx > p.x0 + p.w + m || cy < p.y0 - m || cy > p.y0 + p.h + m) return;
+        vals.forEach(function (ft) { if (ft >= 2) mv.push({ ppf: L / ft, room: r.name, w: 1, from: 'printed widths' }); });
+      });
+    });
+    var mbest = null;
+    mv.forEach(function (c) {
+      var cl = mv.filter(function (q) { return Math.abs(q.ppf / c.ppf - 1) <= 0.04; }), rooms = [];
+      cl.forEach(function (q) { if (rooms.indexOf(q.room) < 0) rooms.push(q.room); });
+      if (cl.length >= 3 && rooms.length >= 2 && plausible(c.ppf) && (!mbest || cl.length > mbest.cl.length)) mbest = { cl: cl };
+    });
+    if (mbest) return { ppf: mbest.cl.reduce(function (t, q) { return t + q.ppf; }, 0) / mbest.cl.length, from: ['printed widths'], pinned: pinned, votes: votes, rough: true };
     // swing doors: rough, only when nothing else agrees
     var inkd = new Uint8Array(W * H);
     for (i = 0; i < W * H; i++) inkd[i] = g[i] < 190 ? 1 : 0;
@@ -5474,9 +5515,9 @@ var WALLS = (function () {
     if (sw.length >= 2) {
       sw.sort(function (p, q) { return p - q; });
       var med = sw.length % 2 ? sw[sw.length >> 1] : (sw[sw.length / 2 - 1] + sw[sw.length / 2]) / 2;
-      return { ppf: med / (30 / 12), from: ['doors (rough)'], pinned: pinned, votes: votes, rough: true };
+      if (plausible(med / 2.5)) return { ppf: med / (30 / 12), from: ['doors (rough)'], pinned: pinned, votes: votes, rough: true };
     }
-    return v ? { ppf: v.ppf, from: v.from, pinned: pinned, votes: votes } : null;
+    return v && plausible(v.ppf) ? { ppf: v.ppf, from: v.from, pinned: pinned, votes: votes } : null;
   }
 
   /* ---------- 6. reading each break ---------- */
@@ -5814,7 +5855,40 @@ var WALLS = (function () {
              shared: sp.map(function (S, k) { return rs.filter(function (r) { return r.space === k; }).length; }).filter(function (n) { return n > 1; }).length };
   }
 
-  return { grayOf: grayOf, measure: measure, wallsOf: wallsOf, cleanWalls: cleanWalls, breaks: breaks, spaces: spaces, contour: contour, simplify: simplify };
+  /* An outdoor room (porch, balcony, deck, patio) no walls enclose keeps the model's box; each side of
+     it is moved to the line the plan draws there (Lauren, Nov 28: balconies ran past their railing or
+     stopped short of it). A side goes to the drawn line (thin ink or a wall) within reach that runs
+     along most of it, nearest the model's side, and to that line's face toward the room. box: [x0, y0,
+     x1, y1] in G pixels; returns the new box. */
+  function snapOutside(G, box, ppf) {
+    var W = G.w, H = G.h, g = G.g, b = box.slice(), reach = Math.max(2.5 * ppf, 0.03 * Math.max(W, H));
+    var cov = function (horiz, v, a0, a1) {
+      var n = 0, k = 0;
+      for (var i = 1; i < 20; i++) {
+        var t = Math.round(a0 + (a1 - a0) * (0.1 + 0.8 * i / 20)), hit = false;
+        for (var d = -1; d <= 1 && !hit; d++) {
+          var x = horiz ? t : Math.round(v) + d, y = horiz ? Math.round(v) + d : t;
+          if (x >= 0 && y >= 0 && x < W && y < H && g[y * W + x] < 225) hit = true;
+        }
+        n++; if (hit) k++;
+      }
+      return k / n;
+    };
+    // [index in b, horizontal side?, direction into the room]
+    [[0, false, 1], [2, false, -1], [1, true, 1], [3, true, -1]].forEach(function (sd) {
+      var i = sd[0], horiz = sd[1], into = sd[2], a0 = horiz ? box[0] : box[1], a1 = horiz ? box[2] : box[3], best = null;
+      for (var o = -reach; o <= reach; o++) {
+        var v = box[i] + o;
+        if (v < 0 || v >= (horiz ? H : W)) continue;
+        if (cov(horiz, v, a0, a1) >= 0.6 && (best === null || Math.abs(o) < Math.abs(best - box[i]))) best = v;
+      }
+      if (best === null) return;
+      while (cov(horiz, best + into, a0, a1) >= 0.6 && Math.abs(best + into - box[i]) <= reach) best += into;
+      b[i] = best + into;
+    });
+    return b[2] - b[0] > 0.3 * (box[2] - box[0]) && b[3] - b[1] > 0.3 * (box[3] - box[1]) ? b : box;
+  }
+  return { grayOf: grayOf, measure: measure, wallsOf: wallsOf, cleanWalls: cleanWalls, breaks: breaks, spaces: spaces, contour: contour, simplify: simplify, snapOutside: snapOutside };
 })();
 
 /* ---------- KITCHEN: counters and islands (Nov 27) ----------

@@ -68,7 +68,7 @@ def mock(name, key, out, img):
         ops.append({'kind': 'opening', 'type': None, 'x': round(c[0] / W * 100, 2), 'y': round(c[1] / H * 100, 2), 'width_in': None, 'rooms': o.get('rooms', ['', ''])})
     # printed dimension lines: the value read right, the ends pointed at roughly (2% of the picture)
     dims = []
-    for dm in key.get('dims', []):
+    for dm in ([] if os.environ.get('NODIMS') else key.get('dims', [])):   # NODIMS=1: the model listed no dimension lines
         e = lambda v, s: round((v + rnd.uniform(-0.02, 0.02) * s) / s * 100, 2)
         dims.append({'text': dm['text'], 'feet': dm['ft'], 'x1': e(dm['a'][0], W), 'y1': e(dm['a'][1], H), 'x2': e(dm['b'][0], W), 'y2': e(dm['b'][1], H)})
     # counters and islands: a rough box round each (each side off by up to 1.5% of the picture, 3% with JITTER=2);
@@ -167,7 +167,7 @@ FOUND_JS = """() => {
   return { ftPerPx: f || null, from: state.scale && state.scale.from, walls: state.scale && state.scale.walls,
     rooms: state.rooms.map(function (r) {
       var poly = r.ftShape && f ? r.ftShape.map(px) : r.bbox ? [[r.bbox.x/100*W, r.bbox.y/100*H], [(r.bbox.x+r.bbox.w)/100*W, r.bbox.y/100*H], [(r.bbox.x+r.bbox.w)/100*W, (r.bbox.y+r.bbox.h)/100*H], [r.bbox.x/100*W, (r.bbox.y+r.bbox.h)/100*H]] : null;
-      return { name: r.name, poly: poly, fixtures: (r.fixtures || []).map(function (x) { return { kind: x.kind, front: x.front, rough: x.rough }; }) }; }),
+      return { name: r.name, width: r.width, length: r.length, source: r.source, poly: poly, fixtures: (r.fixtures || []).map(function (x) { return { kind: x.kind, front: x.front, rough: x.rough }; }) }; }),
     doors: f ? state.doors.map(function (d) { var g = DOOR.geom(doorFt(d)); var a = px(g.jambs[0]), b = px(g.jambs[1]);
       return { type: d.type === 'window' ? 'window' : (d.type || 'swing'), a: a, b: b, c: [(a[0]+b[0])/2, (a[1]+b[1])/2] }; }) : [] };
 }"""
