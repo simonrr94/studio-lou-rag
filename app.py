@@ -788,11 +788,13 @@ def vision():
             }]
         )
 
-        return jsonify({"content": [{"text": response.content[0].text}]})
+        # The answer can start with a thinking block, which has no .text: use the first text block
+        text = next((b.text for b in response.content if getattr(b, "type", "") == "text"), None)
+        if text is None:
+            return jsonify({"error": "The plan reader returned no text"}), 502
+        return jsonify({"content": [{"text": text}]})
     except Exception as e:
-        return jsonify({"error": str(e)}), 400
-    
-    return jsonify({"error": str(e)}), 400   # <-- end of /api/vision
+        return jsonify({"error": str(e)}), 400   # <-- end of /api/vision
 
 
 # ---------------------------------------------------------------------
