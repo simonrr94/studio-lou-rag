@@ -986,13 +986,14 @@ def shop_matches():
 #   1. The same image with the same instructions is only paid for once: the answer is
 #      saved by fingerprint and sent back free the next time (saved for 30 days, or until
 #      Render restarts the server, which clears its temporary files).
-#   2. A daily cap per visitor and a daily cap across everyone (cached answers don't count).
+#   2. Optional daily caps, per visitor and across everyone (OFF unless set below; cached
+#      answers don't count). Lauren, Dec 2: no visitor limits yet.
 #   3. Every paid call writes its token use and cost to the Render logs, starting "[plan reader]".
 #
 # Render settings (Environment), all optional:
-#   VISION_PER_VISITOR_DAILY  paid calls per visitor per day (default 12: one upload is 2 calls,
-#                             3 with a retry, so about 5 plans)
-#   VISION_DAILY_CAP          paid calls per day across all visitors (default 200, about $5 to $10)
+#   VISION_PER_VISITOR_DAILY  paid calls per visitor per day (unset: no cap; 12 is about 5 plans,
+#                             since one upload is 2 calls, 3 with a retry)
+#   VISION_DAILY_CAP          paid calls per day across all visitors (unset: no cap)
 #   VISION_BYPASS_KEY         a private key; requests carrying it in the X-Reader-Key header skip
 #                             both caps (for Lauren's own testing)
 #   VISION_THINKING           "adaptive" (default, the model's normal thinking) or "off"
@@ -1014,8 +1015,10 @@ def _vision_allow(visitor):
     key = os.getenv("VISION_BYPASS_KEY", "")
     if key and request.headers.get("X-Reader-Key", "") == key:
         return True, ""
-    per_visitor = int(os.getenv("VISION_PER_VISITOR_DAILY", "12"))
-    daily_cap = int(os.getenv("VISION_DAILY_CAP", "200"))
+    per_visitor = int(os.getenv("VISION_PER_VISITOR_DAILY", "0") or 0)
+    daily_cap = int(os.getenv("VISION_DAILY_CAP", "0") or 0)
+    if not per_visitor and not daily_cap:
+        return True, ""   # no caps set
     path = os.path.join(VISION_DIR, "usage.json")
     day = time.strftime("%Y-%m-%d")
     with _vision_lock:
@@ -1027,9 +1030,9 @@ def _vision_allow(visitor):
         if usage.get("day") != day:
             usage = {"day": day, "count": 0, "visitors": {}}
         vkey = hashlib.sha256(visitor.encode()).hexdigest()[:16]
-        if usage["count"] >= daily_cap:
+        if daily_cap and usage["count"] >= daily_cap:
             return False, "daily"
-        if usage["visitors"].get(vkey, 0) >= per_visitor:
+        if per_visitor and usage["visitors"].get(vkey, 0) >= per_visitor:
             return False, "visitor"
         usage["count"] += 1
         usage["visitors"][vkey] = usage["visitors"].get(vkey, 0) + 1
