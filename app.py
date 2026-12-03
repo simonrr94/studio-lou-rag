@@ -768,33 +768,7 @@ def mcp_endpoint():
         "error": {"code": -32601, "message": "Method not found"}
     }), 404
 
-@app.route("/api/vision", methods=["POST"])
-def vision():
-    try:
-        data = request.json
-        image_b64 = data.get("image")
-        media_type = data.get("media_type", "image/jpeg")
-        prompt = data.get("prompt", "")
-
-        response = claude.messages.create(
-            model="claude-sonnet-5-5",
-            max_tokens=2000,
-            messages=[{
-                "role": "user",
-                "content": [
-                    {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": image_b64}},
-                    {"type": "text", "text": prompt}
-                ]
-            }]
-        )
-
-        # The answer can start with a thinking block, which has no .text: use the first text block
-        text = next((b.text for b in response.content if getattr(b, "type", "") == "text"), None)
-        if text is None:
-            return jsonify({"error": "The plan reader returned no text"}), 502
-        return jsonify({"content": [{"text": text}]})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400   # <-- end of /api/vision
+# /api/vision lives further down, in the "Floor Planner plan reader" section
 
 
 # ---------------------------------------------------------------------
@@ -1002,6 +976,153 @@ def shop_matches():
     with open(cache_path, "w") as f:
         json.dump(matches, f)
     return jsonify({"matches": matches, "cached": False})
+
+
+
+# ---------------------------------------------------------------------
+# Floor Planner plan reader (/api/vision)
+#
+# Kept cheap three ways:
+#   1. The same image with the same instructions is only paid for once: the answer is
+#      saved by fingerprint and sent back free the next time (saved for 30 days, or until
+#      Render restarts the server, which clears its temporary files).
+#   2. A daily cap per visitor and a daily cap across everyone (cached answers don't count).
+#   3. Every paid call writes its token use and cost to the Render logs, starting "[plan reader]".
+#
+# Render settings (Environment), all optional:
+#   VISION_PER_VISITOR_DAILY  paid calls per visitor per day (default 12: one upload is 2 calls,
+#                             3 with a retry, so about 5 plans)
+#   VISION_DAILY_CAP          paid calls per day across all visitors (default 200, about $5 to $10)
+#   VISION_BYPASS_KEY         a private key; requests carrying it in the X-Reader-Key header skip
+#                             both caps (for Lauren's own testing)
+#   VISION_THINKING           "adaptive" (default, the model's normal thinking) or "off"
+#   VISION_EFFORT             low, medium or high (default: the model's own default, high)
+# ---------------------------------------------------------------------
+VISION_DIR = os.path.join(tempfile.gettempdir(), "plan-reads")
+os.makedirs(VISION_DIR, exist_ok=True)
+VISION_CACHE_TTL = 30 * 24 * 60 * 60
+VISION_MODEL = "claude-sonnet-5-5"
+_vision_lock = threading.Lock()
+
+
+def _vision_visitor():
+    return (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+
+
+def _vision_allow(visitor):
+    """Per-visitor and overall daily caps on paid calls. Returns (ok, reason)."""
+    key = os.getenv("VISION_BYPASS_KEY", "")
+    if key and request.headers.get("X-Reader-Key", "") == key:
+        return True, ""
+    per_visitor = int(os.getenv("VISION_PER_VISITOR_DAILY", "12"))
+    daily_cap = int(os.getenv("VISION_DAILY_CAP", "200"))
+    path = os.path.join(VISION_DIR, "usage.json")
+    day = time.strftime("%Y-%m-%d")
+    with _vision_lock:
+        try:
+            with open(path) as f:
+                usage = json.load(f)
+        except (OSError, ValueError):
+            usage = {}
+        if usage.get("day") != day:
+            usage = {"day": day, "count": 0, "visitors": {}}
+        vkey = hashlib.sha256(visitor.encode()).hexdigest()[:16]
+        if usage["count"] >= daily_cap:
+            return False, "daily"
+        if usage["visitors"].get(vkey, 0) >= per_visitor:
+            return False, "visitor"
+        usage["count"] += 1
+        usage["visitors"][vkey] = usage["visitors"].get(vkey, 0) + 1
+        with open(path, "w") as f:
+            json.dump(usage, f)
+    return True, ""
+
+
+def _vision_clean():
+    now = time.time()
+    for name in os.listdir(VISION_DIR):
+        if name.startswith("read-"):
+            path = os.path.join(VISION_DIR, name)
+            try:
+                if now - os.path.getmtime(path) > VISION_CACHE_TTL:
+                    os.remove(path)
+            except OSError:
+                pass
+
+
+def _vision_options():
+    """Thinking and effort settings from Render's Environment (none set: the model's defaults)."""
+    extra = {}
+    if os.getenv("VISION_THINKING", "adaptive").lower() == "off":
+        extra["thinking"] = {"type": "between_tools"}   # Sonnet 5.5's "no up-front thinking"
+    effort = os.getenv("VISION_EFFORT", "").lower()
+    if effort in ("low", "medium", "high"):
+        extra["output_config"] = {"effort": effort}
+    return extra
+
+
+def _vision_log(usage, extra):
+    u = lambda k: getattr(usage, k, 0) or 0
+    inp, out = u("input_tokens"), u("output_tokens")
+    cw, cr = u("cache_creation_input_tokens"), u("cache_read_input_tokens")
+    cost = (inp * 2 + out * 10 + cw * 2.5 + cr * 0.2) / 1_000_000   # Sonnet 5.5 prices per token
+    print(f"[plan reader] in={inp} out={out} cache_write={cw} cache_read={cr} cost=${cost:.4f} "
+          f"settings={json.dumps(extra) if extra else 'default'}", flush=True)
+
+
+@app.route("/api/vision", methods=["POST"])
+def vision():
+    try:
+        data = request.json or {}
+        image_b64 = data.get("image") or ""
+        media_type = data.get("media_type", "image/jpeg")
+        prompt = data.get("prompt", "")
+        extra = _vision_options()
+
+        # 1. The same image and instructions (and settings) already read: answer for free
+        digest = hashlib.sha256((VISION_MODEL + json.dumps(extra, sort_keys=True) + media_type + "\n"
+                                 + prompt + "\n" + image_b64).encode()).hexdigest()[:40]
+        cache_path = os.path.join(VISION_DIR, "read-" + digest + ".json")
+        if os.path.exists(cache_path):
+            with open(cache_path) as f:
+                text = json.load(f)["text"]
+            print("[plan reader] cached answer, no charge", flush=True)
+            return jsonify({"content": [{"text": text}], "cached": True})
+
+        # 2. Daily caps
+        ok, why = _vision_allow(_vision_visitor())
+        if not ok:
+            return jsonify({"error": "limit_" + why}), 429
+
+        response = claude.messages.create(
+            model=VISION_MODEL,
+            max_tokens=2000,
+            messages=[{
+                "role": "user",
+                "content": [
+                    {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": image_b64}},
+                    {"type": "text", "text": prompt}
+                ]
+            }],
+            extra_body=extra or None,
+        )
+        # 3. Token use and cost in the Render logs
+        try:
+            _vision_log(response.usage, extra)
+        except Exception:
+            pass
+
+        # The answer can start with a thinking block, which has no .text: use the first text block
+        text = next((b.text for b in response.content if getattr(b, "type", "") == "text"), None)
+        if text is None:
+            return jsonify({"error": "The plan reader returned no text"}), 502
+        if getattr(response, "stop_reason", "") != "max_tokens":   # never save a cut-off answer
+            with open(cache_path, "w") as f:
+                json.dump({"text": text}, f)
+            _vision_clean()
+        return jsonify({"content": [{"text": text}], "cached": False})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400   # <-- end of /api/vision
 
 
 @app.route("/api/claude", methods=["POST"])       # <-- add this new route here
